@@ -6,7 +6,6 @@ library(data.table)
 library(matrixStats) # Added for fast matrix operations
 
 source("scripts/UTILITIES.R")
-# file_path <- "data/external_input/depmap_26Q1_internal.h5" # !!!
 file_path <- "data/external_input/depmap_oncref_manuscript.h5"
 
 set.seed(23)
@@ -19,9 +18,9 @@ LAUC <- data.table::fread("data/processed_data/PRISMOncologyReferenceLumLog2AUCM
   tibble::column_to_rownames("V1") %>% 
   as.matrix() 
 
-# LFC <- data.table::fread("data/processed_data/PRISMOncologyReferenceLumLog2ViabilityCollapsedMatrix.csv") %>% 
-#  tibble::column_to_rownames("V1") %>% 
-#  as.matrix() 
+LFC <- data.table::fread("data/processed_data/PRISMOncologyReferenceLumLog2ViabilityCollapsedMatrix.csv") %>% 
+  tibble::column_to_rownames("V1") %>% 
+  as.matrix() 
 
 CompoundList <- data.table::fread("data/input_data/PRISMOncologyReferenceCompoundList.csv") %>% 
   dplyr::mutate(cn = paste0(SampleID, "::", CompoundPlate)) %>%
@@ -29,12 +28,6 @@ CompoundList <- data.table::fread("data/input_data/PRISMOncologyReferenceCompoun
                 cn %in% colnames(LAUC))
 
 selected_compounds <- CompoundList %>% dplyr::pull(cn) %>% unique()
-
-# We compute biomarkers for all compounds
-# LAUC <- LAUC[, selected_compounds, drop = FALSE]
-
-# LFC <- LFC[, stringr::word(colnames(LFC), 1, 2, sep = stringr::fixed("::")) %in% selected_compounds, drop = FALSE]
-
 
 # -----
 # 2. Target-recovery functions -----
@@ -44,9 +37,9 @@ selected_compounds <- CompoundList %>% dplyr::pull(cn) %>% unique()
 bm.lauc <- target_recovery(Y = LAUC, file = file_path, compound_annotations = CompoundList)
 readr::write_csv(bm.lauc, "data/biomarker_results/lauc_univariate_biomarkers.csv")
 
-## Compute per lfc univariate biomarkers with the same constraints
-# bm.lfc <- target_recovery(Y = LFC, file = file_path, compound_annotations = CompoundList)
-# readr::write_csv(bm.lfc, "data/biomarker_results/lfc_univariate_biomarkers.csv")
+# Compute per lfc univariate biomarkers with the same constraints
+bm.lfc <- target_recovery(Y = LFC, file = file_path, compound_annotations = CompoundList)
+readr::write_csv(bm.lfc, "data/biomarker_results/lfc_univariate_biomarkers.csv")
 
 
 # ----
@@ -146,7 +139,7 @@ DF <- RF.lauc$predictions %>%
   dplyr::select(-y.hat.oob) %>%
   dplyr::distinct() %>%
   tidyr::drop_na() %>%
-  dplyr::group_by(CompoundName, model) %>%
+  dplyr::group_by(cn, CompoundName, model) %>%
   dplyr::arrange(y.hat) %>%
   dplyr::mutate(
     n = dplyr::row_number(),
@@ -167,14 +160,14 @@ DF <- BM.Summary.Table %>%
   dplyr::left_join(
     DF %>%
       dplyr::filter(is.finite(t)) %>%
-      dplyr::group_by(CompoundName, model, N) %>%
+      dplyr::group_by(cn, CompoundName, model, N) %>%
       dplyr::summarize(
         t.mean = mean(t),
         t.peak = max(t),
         n.peak = min(n[t == t.peak]),
         .groups = "drop"
       ),
-    by = c("CompoundName", "model")
+    by = c("cn", "CompoundName", "model")
   ) %>%
   dplyr::left_join(
     CompoundList %>% dplyr::distinct(CompoundName, GeneSymbolOfTargets, TargetOrMechanism),

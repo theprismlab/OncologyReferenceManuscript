@@ -41,7 +41,7 @@ echo "Running Pipeline..."
 docker run --rm $DOCKER_OPTS \
 -v "$DATA_DIR:/app/data" \
 oncology-reference "scripts/1 - DATA_PROCESSING.R"
-
+ 
 # Script 2 — uncorrected data processing for benchmarking
 docker run --rm $DOCKER_OPTS \
 -v "$DATA_DIR:/app/data" \
@@ -51,6 +51,12 @@ oncology-reference "scripts/2 - DATA_PROCESSING - UNCORRECTED FILES FOR COMPARIS
 docker run --rm $DOCKER_OPTS \
 -v "$DATA_DIR:/app/data" \
 oncology-reference "scripts/3 - GENERATE BIOMARKER TABLES.R"
+
+
+# Script 3.1 — annotating biomarker tables
+docker run --rm $DOCKER_OPTS \
+-v "$DATA_DIR:/app/data" \
+oncology-reference "scripts/3.1 - TARGET RELATED ANNOTATIONS.R"
 
 # Script 4 — depmap release files
 docker run --rm $DOCKER_OPTS \

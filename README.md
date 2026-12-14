@@ -5,11 +5,13 @@ Data processing and biomarker analysis pipeline for the PRISM Oncology Reference
 ## Scripts
 
 | Script | Description |
-|----|----|
+|------------------------------------|------------------------------------|
 | `UTILITIES.R` | Shared functions: dose-response curve fitting, univariate biomarker analysis, target recovery, and random forest biomarker models |
 | `1 - DATA_PROCESSING.R` | Data processing pipeline: noise floor correction, spline normalization, QC, log-fold-change computation, replicate collapsing, dose-response curve fitting, and output matrix generation |
 | `2 - DATA_PROCESSING - UNCORRECTED FILES FOR COMPARISON.R` | Same as script 1 but skips the cell-line artifact regression step, producing uncorrected outputs for benchmarking |
 | `3 - GENERATE BIOMARKER TABLES.R` | Computes univariate biomarkers, fits random forest predictive models with cross-validation, and generates summary scores (polypharmacology, selectivity, variable importance) |
+| `3.1 - TARGET RELATED ANNOTATIONS.R` | Updated the biomarker tables based on the known relationships between the targeted genes and others. |
+| `4 - DEPMAP RELEASE FILES.R` | Re-formatting final processed files for seamless integration to the DepMap portal tools. (Optional) |
 
 ## Required Input Data
 
@@ -24,7 +26,9 @@ data/
 │   └── PRISMOncologyReferenceCompoundList.csv
 └── external inputs/
     ├── depmap_oncref_manuscript.h5
+    ├── related_genes.csv
     └── TKRTK_gene_symbols.csv
+    
 ```
 
 Outputs are written to `data/processed data/` and `results/`.
