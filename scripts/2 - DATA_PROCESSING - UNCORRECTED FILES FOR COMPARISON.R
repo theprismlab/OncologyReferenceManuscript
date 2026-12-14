@@ -2,9 +2,11 @@ library(renv)
 renv::restore()
 library(tidyverse)
 library(magrittr)
+library(data.table)
 library(scam)
 library(parallel)
 source("scripts/UTILITIES.R")
+
 set.seed(23)
 
 
@@ -12,9 +14,9 @@ set.seed(23)
 # LOAD THE LFC DATA
 #----
 
-inst_meta <- data.table::fread("data/input data/PRISMOncologyReferenceInstMeta.csv")
-analyte_meta <- data.table::fread("data/input data/PRISMOncologyReferenceAnalyteMeta.csv")
-LFC <- data.table::fread("data/processed data/PRISMOncologyReferenceLFC.csv")
+inst_meta <- data.table::fread("data/input_data/PRISMOncologyReferenceLumInstMeta.csv")
+analyte_meta <- data.table::fread("data/input_data/PRISMOncologyReferenceLumAnalyteMeta.csv")
+LFC <- data.table::fread("data/processed_data/PRISMOncologyReferenceLumLFC.csv")
 
 # ----
 # COLLAPSE REPLICATES 
@@ -25,7 +27,7 @@ LFC.collapsed <- LFC %>%
   dplyr::left_join(inst_meta) %>% 
   dplyr::left_join(analyte_meta) %>% 
   dplyr::filter(pert_type == "trt_cp", !is.na(depmap_id), pool_id != "CTLBC") %>%  
-  dplyr::group_by(CompoundPlate, SampleID, pert_dose, pert_dose_unit, cellset, pool_id, depmap_id) %>% 
+  dplyr::group_by(CompoundPlate, SampleID, pert_dose, pert_dose_unit, cellset, pool_id, screen, depmap_id) %>% 
   dplyr::filter(n() > 1) %>% 
   dplyr::summarise(LFC = median(LFC_corrected, na.rm = T)) %>% 
   dplyr::ungroup()
@@ -147,7 +149,11 @@ DRC %<>%
 
 
 DRC %>% 
-  write_csv("data/processed data without artifact correction (for benchmarking)/PRISMOncologyReferenceDoseResponseParameters_no_reg.csv")
+  write_csv("data/processed_data_without_artifact_correction/PRISMOncologyReferenceLumDoseResponseParameters_no_reg.csv")
+
+DRC <- data.table::fread("data/processed_data_without_artifact_correction/PRISMOncologyReferenceLumDoseResponseParameters_no_reg.csv")
+
+
 
 
 # ----
@@ -170,7 +176,7 @@ LFC.collapsed %<>%
 
 LFC.collapsed %>%  
   dplyr::distinct(screen, CompoundPlate, SampleID, pert_dose, pert_dose_unit, cellset, pool_id, depmap_id, LFC, LFC_fitted, outlier, priority) %>%
-  write_csv("data/processed data without artifact correction (for benchmarking)/PRISMOncologyReferenceLFCCollapsed_no_reg.csv")
+  write_csv("data/processed_data_without_artifact_correction/PRISMOncologyReferenceLumLFCCollapsed_no_reg.csv")
 
 
 # -----
@@ -181,7 +187,7 @@ DRC %>%
   dplyr::filter(priority == 1, successful_fit) %>% 
   dplyr::mutate(cn = paste0(SampleID , "::", CompoundPlate)) %>% 
   reshape2::acast(depmap_id ~ cn, value.var = "log2_auc") %>% 
-  write.csv("data/processed data without artifact correction (for benchmarking)/PRISMOncologyReferenceLog2AUCMatrix_no_reg.csv")
+  write.csv("data/processed_data_without_artifact_correction/PRISMOncologyReferenceLumLog2AUCMatrix_no_reg.csv")
 
 
 LFC.collapsed %>% 
@@ -189,8 +195,4 @@ LFC.collapsed %>%
   dplyr::filter(!outlier, priority == 1) %>% 
   dplyr::mutate(cn = paste0(SampleID,"::", CompoundPlate, "::", pert_dose )) %>% 
   reshape2::acast(depmap_id ~ cn, value.var = "LFC_fitted") %>%  
-  write.csv("data/processed data without artifact correction (for benchmarking)/PRISMOncologyReferenceLog2ViabilityCollapsedMatrix_no_reg.csv")
-
-
-
-
+  write.csv("data/processed_data_without_artifact_correction/PRISMOncologyReferenceLumLog2ViabilityCollapsedMatrix_no_reg.csv")
